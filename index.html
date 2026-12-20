@@ -2,17 +2,81 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Tienda TECSUP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tienda TECSUP — Rediseño UX</title>
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <h1>Tienda TECSUP</h1>
-  <table>
-    <tr><th>Producto</th><th>Precio</th><th>Cantidad</th></tr>
-    <tr><td>Polo TECSUP</td><td>S/ 25.00</td><td>2</td></tr>
-    <tr><td>Taza TECSUP</td><td>S/ 18.00</td><td>1</td></tr>
-  </table>
-  <p id="total">Total: S/ 0.00</p>
+  <header class="site-header">
+    <div class="container header-row">
+      <div class="brand">
+        <img src="assets/logo-tecsup.png" alt="Logotipo de Tienda TECSUP" class="brand-logo" width="44" height="44">
+        <h1>Tienda TECSUP</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-undo" class="btn btn-secondary" disabled>Deshacer eliminación</button>
+        <button type="button" id="btn-reset" class="btn btn-ghost">Restablecer</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <section aria-labelledby="form-title" class="card">
+      <h2 id="form-title">Agregar producto</h2>
+      <form id="product-form" novalidate>
+        <div class="field">
+          <label for="prod-name">Nombre del producto</label>
+          <input id="prod-name" name="prod-name" type="text" autocomplete="off" placeholder="Ej. Tomatodo TECSUP">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prod-price">Precio (S/)</label>
+            <input id="prod-price" name="prod-price" type="number" step="0.01" min="0.01" value="10.00">
+          </div>
+          <div class="field">
+            <label for="prod-qty">Cantidad</label>
+            <input id="prod-qty" name="prod-qty" type="number" step="1" min="1" value="1">
+          </div>
+        </div>
+
+        <button type="submit" id="btn-add" class="btn btn-primary" disabled>Agregar al carrito</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="cart-title" class="card">
+      <div class="section-head">
+        <h2 id="cart-title">Carrito de compras</h2>
+        <p id="status-msg" class="status-banner" role="status" aria-live="polite">Listo para operar.</p>
+      </div>
+
+      <div id="confirm-bar" class="confirm-bar" hidden>
+        <p id="confirm-text"></p>
+        <div class="confirm-actions">
+          <button type="button" id="btn-confirm-delete" class="btn btn-danger">Confirmar eliminar</button>
+          <button type="button" id="btn-cancel-delete" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Precio</th>
+              <th scope="col">Cantidad</th>
+              <th scope="col">Subtotal</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="cart-body"></tbody>
+        </table>
+      </div>
+
+      <p id="total" class="total-line">Total: S/ 0.00</p>
+    </section>
+  </main>
+
   <script src="script.js"></script>
 </body>
 </html>
