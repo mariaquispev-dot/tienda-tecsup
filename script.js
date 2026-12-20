@@ -1,100 +1,85 @@
-const inicial = [
-  { id: 1, nombre: "Polo TECSUP", precio: 25, cantidad: 2 },
-  { id: 2, nombre: "Taza TECSUP", precio: 18, cantidad: 1 }
-];
-
-let items = structuredClone ? structuredClone(inicial) : JSON.parse(JSON.stringify(inicial));
-let borrado = null;
-let idPendiente = null;
-
 const $ = (id) => document.getElementById(id);
-const form = $("product-form"), nombre = $("prod-name"), precio = $("prod-price"), qty = $("prod-qty");
-const btnAdd = $("btn-add"), btnUndo = $("btn-undo"), btnReset = $("btn-reset");
-const cuerpo = $("cart-body"), totalEl = $("total"), estado = $("estado");
-const barra = $("confirm-bar"), textoConfirm = $("confirm-text");
+const form = $("product-form"), nameIn = $("prod-name"), priceIn = $("prod-price"), qtyIn = $("prod-qty");
+const btnAdd = $("btn-add"), statusMsg = $("status-msg"), tbody = $("cart-body"), totalEl = $("total");
+const btnUndo = $("btn-undo"), btnReset = $("btn-reset");
+const confirmBar = $("confirm-bar"), confirmText = $("confirm-text");
 
-const avisar = (msg) => { estado.textContent = msg; };
+let items = [], lastDeleted = null, pendingIndex = null;
+const money = (n) => `S/ ${n.toFixed(2)}`;
+const say = (t) => { statusMsg.textContent = t; };
 
-function validar() {
-  const ok = nombre.value.trim() !== "" && Number(precio.value) > 0 && Number(qty.value) >= 1;
+const syncAddButton = () => {
+  const ok = nameIn.value.trim().length > 0 && Number(priceIn.value) > 0 && Number(qtyIn.value) >= 1;
   btnAdd.disabled = !ok;
-}
-
-function render() {
-  cuerpo.innerHTML = items.length ? "" : <tr><td colspan="5">Carrito vacío.</td></tr>;
-  let total = 0;
-
-  for (const p of items) {
-    const sub = p.precio * p.cantidad;
-    total += sub;
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${p.nombre}</td>
-      <td>S/ ${p.precio.toFixed(2)}</td>
-      <td>${p.cantidad}</td>
-      <td>S/ ${sub.toFixed(2)}</td>
-      <td><button type="button" class="danger" onclick="pedirBorrar(${p.id})">Eliminar</button></td>
-    `;
-    cuerpo.appendChild(tr);
-  }
-
-  totalEl.textContent = Total: S/ ${total.toFixed(2)};
-  btnUndo.disabled = !borrado;
-  validar();
-}
-
-window.pedirBorrar = (id) => {
-  const prod = items.find((x) => x.id === id);
-  if (!prod) return;
-  idPendiente = id;
-  textoConfirm.textContent = ¿Eliminar "${prod.nombre}"?;
-  barra.hidden = false;
-  $("btn-cancel-delete").focus();
 };
 
-$("btn-confirm-delete").onclick = () => {
-  const i = items.findIndex((x) => x.id === idPendiente);
-  if (i !== -1) {
-    borrado = { item: items[i], i };
-    items.splice(i, 1);
-    avisar(Se eliminó "${borrado.item.nombre}". Puedes deshacer.);
-  }
-  idPendiente = null;
-  barra.hidden = true;
-  render();
+const render = () => {
+  tbody.innerHTML = items.map((it, i) => `
+    <tr>
+      <td>${it.name}</td>
+      <td>${money(it.price)}</td>
+      <td>${it.qty}</td>
+      <td>${money(it.price * it.qty)}</td>
+      <td><button type="button" class="btn btn-danger" data-del="${i}">Eliminar</button></td>
+    </tr>
+  `).join("");
+  const sum = items.reduce((acc, it) => acc + it.price * it.qty, 0);
+  totalEl.textContent = `Total: ${money(sum)}`;
+  btnUndo.disabled = !lastDeleted;
+  syncAddButton();
 };
 
-$("btn-cancel-delete").onclick = () => {
-  idPendiente = null;
-  barra.hidden = true;
-  avisar("Eliminación cancelada.");
-};
+[nameIn, priceIn, qtyIn].forEach((el) => el.addEventListener("input", syncAddButton));
 
-btnUndo.onclick = () => {
-  if (!borrado) return;
-  items.splice(borrado.i, 0, borrado.item);
-  avisar(Se restauró "${borrado.item.nombre}".);
-  borrado = null;
-  render();
-};
-
-btnReset.onclick = () => {
-  items = JSON.parse(JSON.stringify(inicial));
-  borrado = null;
-  barra.hidden = true;
-  avisar("Carrito restablecido.");
-  render();
-};
-
-form.onsubmit = (e) => {
+form.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (btnAdd.disabled) return;
-  items.push({ id: Date.now(), nombre: nombre.value.trim(), precio: Number(precio.value), cantidad: Number(qty.value) });
-  nombre.value = "";
-  avisar("Producto agregado.");
+  const name = nameIn.value.trim(), price = Number(priceIn.value), qty = Number(qtyIn.value);
+  if (!name || price <= 0 || qty < 1) return say("Completa nombre, precio y cantidad válidos.");
+  items.push({ name, price, qty });
+  nameIn.value = ""; qtyIn.value = "1";
   render();
-  nombre.focus();
-};
+  say(`Agregado: ${name} (${qty}).`);
+});
 
-[nombre, precio, qty].forEach((el) => el.addEventListener("input", validar));
+tbody.addEventListener("click", (e) => {
+  const idx = e.target.dataset.del;
+  if (idx === undefined) return;
+  pendingIndex = Number(idx);
+  confirmText.textContent = `¿Eliminar "${items[pendingIndex].name}"?`;
+  confirmBar.hidden = false;
+});
+
+$("btn-confirm-delete").addEventListener("click", () => {
+  if (pendingIndex === null) return;
+  const [removed] = items.splice(pendingIndex, 1);
+  lastDeleted = { item: removed, index: pendingIndex };
+  pendingIndex = null;
+  confirmBar.hidden = true;
+  render();
+  say(`Eliminado: ${removed.name}.`);
+});
+
+$("btn-cancel-delete").addEventListener("click", () => {
+  pendingIndex = null;
+  confirmBar.hidden = true;
+  say("Eliminación cancelada.");
+});
+
+btnUndo.addEventListener("click", () => {
+  if (!lastDeleted) return;
+  items.splice(lastDeleted.index, 0, lastDeleted.item);
+  const name = lastDeleted.item.name;
+  lastDeleted = null;
+  render();
+  say(`Restaurado: ${name}.`);
+});
+
+btnReset.addEventListener("click", () => {
+  items = []; lastDeleted = null; pendingIndex = null;
+  confirmBar.hidden = true;
+  nameIn.value = ""; priceIn.value = "10.00"; qtyIn.value = "1";
+  render();
+  say("Listo para operar.");
+});
+
 render();
